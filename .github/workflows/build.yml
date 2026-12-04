@@ -19,8 +19,6 @@ jobs:
 
       - name: Get OpenOrbis SDK + musl
         run: |
-          echo "--- workflow file this run is using ---"
-          grep -n "what the tar actually made" $GITHUB_WORKSPACE/.github/workflows/build.yml || echo "OLD FILE - new marker NOT found"
           mkdir -p $HOME/OpenOrbis
           cd $HOME/OpenOrbis
           wget https://github.com/OpenOrbis/OpenOrbis-PS4-Toolchain/releases/download/v0.5.4/toolchain-llvm-18.tar.gz -O toolchain.tar.gz
@@ -38,8 +36,7 @@ jobs:
         run: |
           cd $OO_PS4_TOOLCHAIN/musl-src
           CC="clang --target=x86_64-pc-freebsd-elf" ./configure --target=x86_64 --prefix=$OO_PS4_TOOLCHAIN --disable-shared --enable-static
-          make -j4
-          make install
+          make install-headers
           ls $OO_PS4_TOOLCHAIN/include/sys/types.h $OO_PS4_TOOLCHAIN/include/stdint.h $OO_PS4_TOOLCHAIN/include/bits/alltypes.h
 
       - name: Verify toolchain
