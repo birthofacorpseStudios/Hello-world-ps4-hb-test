@@ -5,7 +5,7 @@ TARGET := hello_world
 CC := clang
 LD := ld.lld
 
-CFLAGS := --target=x86_64-pc-freebsd-elf -c
+CFLAGS := --target=x86_64-pc-freebsd-elf -c -nostdinc -ffreestanding
 CFLAGS += -I$(TOOLCHAIN)/include -I$(TOOLCHAIN)/include/c++/v1
 CFLAGS += -funwind-tables -fuse-init-array
 LDFLAGS := -m elf_x86_64 -pie --script $(TOOLCHAIN)/link.x --eh-frame-hdr
