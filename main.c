@@ -1,11 +1,8 @@
-// hello_world - safe test for OpenOrbis PS4 Toolchain
-// Does ONLY: draw text, wait for CIRCLE or 30s timeout, exit cleanly
+// hello_world - safe test for OpenOrbis 【entity-PS4¦canonical_name=PS4】 Toolchain
+// Does ONLY: draw, wait for CIRCLE or 30s timeout, exit cleanly
 // No system writes. No network. No kernel access.
+// No Linux libc - only 【entity-PS4¦canonical_name=PS4】 headers.
 
-#include <stdio.h>
-#include <stdlib.h>
-#include <string.h>
-#include <unistd.h>
 #include <orbis/libkernel.h>
 #include <orbis/VideoOut.h>
 #include <orbis/Pad.h>
@@ -14,7 +11,12 @@
 #define WIDTH 1920
 #define HEIGHT 1080
 
-static uint32_t framebuffer[WIDTH * HEIGHT];
+static unsigned int framebuffer[WIDTH * HEIGHT];
+
+static void my_memset(void *dst, unsigned char val, unsigned int len) {
+    unsigned char *p = (unsigned char *)dst;
+    for (unsigned int i = 0; i < len; i++) p[i] = val;
+}
 
 static void draw_placeholder() {
     for (int y = 0; y < HEIGHT; y++) {
@@ -30,11 +32,11 @@ static void draw_placeholder() {
 }
 
 int main(int argc, char *argv[]) {
-    int videoOut = sceVideoOutOpen(0, SCE_VIDEO_OUT_BUS_TYPE_MAIN, 0, NULL);
+    int videoOut = sceVideoOutOpen(0, SCE_VIDEO_OUT_BUS_TYPE_MAIN, 0, 0);
     if (videoOut < 0) return -1;
 
     OrbisVideoOutConfig config;
-    memset(&config, 0, sizeof(config));
+    my_memset(&config, 0, sizeof(config));
     config.width = WIDTH;
     config.height = HEIGHT;
     config.format = SCE_VIDEO_OUT_PIXEL_FORMAT_A8R8G8B8_SRGB;
@@ -50,9 +52,9 @@ int main(int argc, char *argv[]) {
     sceVideoOutRegisterBuffers(videoOut, 0, &addr, 1, &config, 0);
 
     scePadInit();
-    int padHandle = scePadOpen(0, 0, 0, NULL);
+    int padHandle = scePadOpen(0, 0, 0, 0);
     
-    uint64_t startTick = sceKernelGetProcessTime();
+    unsigned long long startTick = sceKernelGetProcessTime();
     int shouldExit = 0;
 
     while (!shouldExit) {
@@ -61,13 +63,13 @@ int main(int argc, char *argv[]) {
         bufferIndex = (bufferIndex + 1) % 1;
 
         OrbisPadData pad;
-        memset(&pad, 0, sizeof(pad));
+        my_memset(&pad, 0, sizeof(pad));
         if (scePadRead(padHandle, &pad, 1) == 0) {
             if (pad.buttons & ORBIS_PAD_BUTTON_CIRCLE) { shouldExit = 1; break; }
             if (pad.buttons & ORBIS_PAD_BUTTON_OPTIONS) { shouldExit = 1; break; }
         }
 
-        uint64_t now = sceKernelGetProcessTime();
+        unsigned long long now = sceKernelGetProcessTime();
         if ((now - startTick) > (30 * 1000 * 1000)) { shouldExit = 1; break; }
 
         sceKernelUsleep(16000);
@@ -75,6 +77,6 @@ int main(int argc, char *argv[]) {
 
     if (padHandle >= 0) scePadClose(padHandle);
     sceVideoOutClose(videoOut);
-    sceSystemServiceLoadExec("NPXS20119", NULL);
+    sceSystemServiceLoadExec("NPXS20119", 0);
     return 0;
 }
