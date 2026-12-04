@@ -15,28 +15,36 @@ jobs:
       - name: Install deps
         run: |
           sudo apt update
-          sudo apt install -y clang lld dotnet-sdk-6.0 python3 git
+          sudo apt install -y clang lld dotnet-sdk-6.0 python3 git unzip curl jq
 
-      - name: Get OpenOrbis SDK + musl + LLVM
+      - name: Get prebuilt OpenOrbis Toolchain
         run: |
           mkdir -p $HOME/OpenOrbis
           cd $HOME/OpenOrbis
-          git clone --depth 1 https://github.com/OpenOrbis/OpenOrbis-PS4-Toolchain.git PS4Toolchain
-          # THIS was missing - musl provides sys/types.h, stdint.h, etc.
-          git clone --depth 1 https://github.com/OpenOrbis/musl.git PS4Toolchain/musl
-          wget https://github.com/OpenOrbis/OpenOrbis-PS4-Toolchain/releases/download/v0.5.4/toolchain-llvm-18.tar.gz -O toolchain.tar.gz
-          mkdir -p llvm
-          tar -xzf toolchain.tar.gz -C llvm
+          # List what v0.5.4 actually ships - so we stop guessing filenames
+          curl -s https://api.github.com/repos/OpenOrbis/OpenOrbis-PS4-Toolchain/releases/tags/v0.5.4 | jq -r '.assets[] | .name + " | " + .browser_download_url' | tee assets.txt
+          # Download the full toolchain zip - NOT the llvm-only tar
+          # Pick the .zip that is NOT llvm, prefer one with Toolchain in the name
+          URL=$(curl -s https://api.github.com/repos/OpenOrbis/OpenOrbis-PS4-Toolchain/releases/tags/v0.5.4 | jq -r '.assets[] | select(.name | test("(?i)toolchain") and (test("llvm") | not) and test("\\.zip$")) | .browser_download_url' | head -n 1)
+          echo "Downloading: $URL"
+          wget "$URL" -O toolchain.zip
+          mkdir -p PS4Toolchain
+          unzip -o toolchain.zip -d PS4Toolchain
+          # Some zips have one top folder, some don't - flatten if needed
+          if [ ! -d PS4Toolchain/include ] && [ $(ls -d PS4Toolchain/*/ | wc -l) -eq 1 ]; then
+            TOP=$(ls -d PS4Toolchain/*/ | head -n 1)
+            mv "$TOP"* PS4Toolchain/ 2>/dev/null || true
+          fi
           echo "OO_PS4_TOOLCHAIN=$HOME/OpenOrbis/PS4Toolchain" >> $GITHUB_ENV
           echo "$HOME/OpenOrbis/PS4Toolchain/bin/linux" >> $GITHUB_PATH
-          echo "$HOME/OpenOrbis/llvm/bin" >> $GITHUB_PATH
 
       - name: Verify toolchain
         run: |
           echo "OO_PS4_TOOLCHAIN=$OO_PS4_TOOLCHAIN"
-          ls $OO_PS4_TOOLCHAIN/include/orbis/ | head -n 20
-          ls $OO_PS4_TOOLCHAIN/musl/include/sys/types.h $OO_PS4_TOOLCHAIN/musl/include/stdint.h
-          ls $OO_PS4_TOOLCHAIN/bin/linux/ | head -n 20
+          ls $OO_PS4_TOOLCHAIN/include/orbis/libkernel.h
+          ls $OO_PS4_TOOLCHAIN/include/sys/types.h $OO_PS4_TOOLCHAIN/include/stdint.h $OO_PS4_TOOLCHAIN/include/bits/alltypes.h
+          ls $OO_PS4_TOOLCHAIN/bin/linux/
+          ls $OO_PS4_TOOLCHAIN/lib/ | head -n 20
 
       - name: Build
         run: |
