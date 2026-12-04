@@ -21,15 +21,16 @@ jobs:
         run: |
           mkdir -p $HOME/OpenOrbis
           cd $HOME/OpenOrbis
-          # 1. LLVM tar = clang + orbis headers + tools + PS4 libs
           wget https://github.com/OpenOrbis/OpenOrbis-PS4-Toolchain/releases/download/v0.5.4/toolchain-llvm-18.tar.gz -O toolchain.tar.gz
           tar -xzf toolchain.tar.gz
-          # The tar extracts to PS4Toolchain/ - confirm the layout
-          ls $HOME/OpenOrbis/PS4Toolchain/
-          # 2. musl source - we will BUILD it, not just point at it
-          git clone --depth 1 https://github.com/OpenOrbis/musl.git PS4Toolchain/musl-src
-          echo "OO_PS4_TOOLCHAIN=$HOME/OpenOrbis/PS4Toolchain" >> $GITHUB_ENV
-          echo "$HOME/OpenOrbis/PS4Toolchain/bin/linux" >> $GITHUB_PATH
+          echo "--- what the tar actually made ---"
+          ls -1 $HOME/OpenOrbis/
+          TOOLCHAIN_DIR=$(dirname $(dirname $(find $HOME/OpenOrbis -name "libkernel.h" -path "*orbis*" | head -n 1)))
+          echo "Found toolchain at: $TOOLCHAIN_DIR"
+          echo "OO_PS4_TOOLCHAIN=$TOOLCHAIN_DIR" >> $GITHUB_ENV
+          echo "$TOOLCHAIN_DIR/bin/linux" >> $GITHUB_PATH
+          git clone --depth 1 https://github.com/OpenOrbis/musl.git $TOOLCHAIN_DIR/musl-src
+          ls $TOOLCHAIN_DIR/
 
       - name: Build musl and install headers
         run: |
