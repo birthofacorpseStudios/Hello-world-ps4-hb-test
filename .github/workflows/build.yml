@@ -17,13 +17,13 @@ jobs:
           sudo apt update
           sudo apt install -y clang lld dotnet-sdk-6.0 python3 git
 
-      - name: Get OpenOrbis SDK + LLVM
+      - name: Get OpenOrbis SDK + musl + LLVM
         run: |
           mkdir -p $HOME/OpenOrbis
           cd $HOME/OpenOrbis
-          # 1. Full SDK - headers, libs, samples, bin tools - from git
           git clone --depth 1 https://github.com/OpenOrbis/OpenOrbis-PS4-Toolchain.git PS4Toolchain
-          # 2. LLVM compiler tar
+          # THIS was missing - musl provides sys/types.h, stdint.h, etc.
+          git clone --depth 1 https://github.com/OpenOrbis/musl.git PS4Toolchain/musl
           wget https://github.com/OpenOrbis/OpenOrbis-PS4-Toolchain/releases/download/v0.5.4/toolchain-llvm-18.tar.gz -O toolchain.tar.gz
           mkdir -p llvm
           tar -xzf toolchain.tar.gz -C llvm
@@ -34,9 +34,9 @@ jobs:
       - name: Verify toolchain
         run: |
           echo "OO_PS4_TOOLCHAIN=$OO_PS4_TOOLCHAIN"
-          ls $OO_PS4_TOOLCHAIN/include/orbis/ | head -n 50
-          ls $OO_PS4_TOOLCHAIN/bin/linux/ | head -n 50
-          ls $OO_PS4_TOOLCHAIN/lib/ | head -n 20
+          ls $OO_PS4_TOOLCHAIN/include/orbis/ | head -n 20
+          ls $OO_PS4_TOOLCHAIN/musl/include/sys/types.h $OO_PS4_TOOLCHAIN/musl/include/stdint.h
+          ls $OO_PS4_TOOLCHAIN/bin/linux/ | head -n 20
 
       - name: Build
         run: |
