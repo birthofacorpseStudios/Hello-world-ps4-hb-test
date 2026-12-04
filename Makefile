@@ -7,7 +7,6 @@ LD := ld.lld
 
 CFLAGS := --target=x86_64-pc-freebsd-elf -c -ffreestanding
 CFLAGS += -I$(TOOLCHAIN)/include -I$(TOOLCHAIN)/include/c++/v1
-CFLAGS += -I$(TOOLCHAIN)/musl/include -I$(TOOLCHAIN)/musl/arch/x86_64 -I$(TOOLCHAIN)/musl/arch/generic
 CFLAGS += -funwind-tables -fuse-init-array
 LDFLAGS := -m elf_x86_64 -pie --script $(TOOLCHAIN)/link.x --eh-frame-hdr
 LIBS := -L$(TOOLCHAIN)/lib -lSceVideoOut -lScePad -lSceSystemService -lSceLibKernel -lc -lm
