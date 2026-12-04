@@ -19,18 +19,20 @@ jobs:
 
       - name: Get OpenOrbis SDK + musl
         run: |
+          echo "--- workflow file this run is using ---"
+          grep -n "what the tar actually made" $GITHUB_WORKSPACE/.github/workflows/build.yml || echo "OLD FILE - new marker NOT found"
           mkdir -p $HOME/OpenOrbis
           cd $HOME/OpenOrbis
           wget https://github.com/OpenOrbis/OpenOrbis-PS4-Toolchain/releases/download/v0.5.4/toolchain-llvm-18.tar.gz -O toolchain.tar.gz
           tar -xzf toolchain.tar.gz
           echo "--- what the tar actually made ---"
-          ls -1 $HOME/OpenOrbis/
+          ls -1 $HOME/OpenOrbis/ || true
           TOOLCHAIN_DIR=$(dirname $(dirname $(find $HOME/OpenOrbis -name "libkernel.h" -path "*orbis*" | head -n 1)))
           echo "Found toolchain at: $TOOLCHAIN_DIR"
           echo "OO_PS4_TOOLCHAIN=$TOOLCHAIN_DIR" >> $GITHUB_ENV
           echo "$TOOLCHAIN_DIR/bin/linux" >> $GITHUB_PATH
           git clone --depth 1 https://github.com/OpenOrbis/musl.git $TOOLCHAIN_DIR/musl-src
-          ls $TOOLCHAIN_DIR/
+          ls $TOOLCHAIN_DIR/ || true
 
       - name: Build musl and install headers
         run: |
