@@ -10,6 +10,25 @@ static void my_memset(void *dst, int v, size_t n) {
     for (size_t i = 0; i < n; i++) p[i] = (unsigned char)v;
 }
 
+// PS4 module param - create-fself looks for this section.
+// Without it, it hits EOF trying to read the Orbis program headers.
+__attribute__((section(".sceModuleParam")))
+static const struct {
+    uint64_t size;
+    uint64_t magic;
+    int32_t version;
+    int32_t sdkVersion;
+    int32_t unk1;
+    int32_t unk2;
+} sceModuleParam = {
+    sizeof(uint64_t) * 2 + sizeof(int32_t) * 4,
+    0x1B8D9D7B2B0B0B0BULL,
+    1,
+    0x05050001,
+    0,
+    0
+};
+
 // Pixel format A8R8G8B8_SRGB as raw value - the header does not
 // define ORBIS_VIDEO_OUT_PIXEL_FORMAT_A8R8G8B8_SRGB in this toolchain,
 // so we use the value directly instead of guessing a third name.
@@ -25,7 +44,6 @@ int main(void) {
         return 0;
     }
 
-    // One struct only - BufferAttribute - used for both calls
     OrbisVideoOutBufferAttribute attr;
     my_memset(&attr, 0, sizeof(attr));
     sceVideoOutSetBufferAttribute(&attr,
@@ -34,16 +52,13 @@ int main(void) {
         ORBIS_VIDEO_OUT_ASPECT_RATIO_16_9,
         1920, 1080, 1920 * 4);
 
-    // One framebuffer, 1920x1080x4
     static uint8_t framebuffer[1920 * 1080 * 4];
     for (int i = 0; i < 1920 * 1080; i++) {
-        framebuffer[i * 4 + 0] = 0x20; // B
-        framebuffer[i * 4 + 1] = 0x20; // G
-        framebuffer[i * 4 + 2] = 0x80; // R
-        framebuffer[i * 4 + 3] = 0xFF; // A
+        framebuffer[i * 4 + 0] = 0x20;
+        framebuffer[i * 4 + 1] = 0x20;
+        framebuffer[i * 4 + 2] = 0x80;
+        framebuffer[i * 4 + 3] = 0xFF;
     }
-    // White block in the middle as HELLO WORLD placeholder
-    // Full text rendering comes after this test passes
     for (int y = 500; y < 580; y++) {
         for (int x = 600; x < 1320; x++) {
             int idx = (y * 1920 + x) * 4;
@@ -61,11 +76,8 @@ int main(void) {
     OrbisPadData padData;
     my_memset(&padData, 0, sizeof(padData));
 
-    // Main loop - 30 seconds max, CIRCLE exits
-    // ~1800 frames at 60fps = 30s
     for (int frame = 0; frame < 1800; frame++) {
         sceVideoOutSubmitFlip(videoOut, 0, ORBIS_VIDEO_OUT_FLIP_VSYNC, 0);
-
         if (pad >= 0) {
             if (scePadRead(pad, &padData, 1) > 0) {
                 if (padData.buttons & ORBIS_PAD_BUTTON_CIRCLE) {
