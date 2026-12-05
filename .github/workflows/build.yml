@@ -34,10 +34,13 @@ jobs:
           ls -lh $HOME/PS4Toolchain/bin/ 2>/dev/null | head -n 40 || true
       - name: Get Apollo Makefile for reference
         run: |
-          echo "===== APOLLO FILES ====="
-          ls -R apollo-ref 2>/dev/null | head -n 200 || echo "no apollo-ref folder in this run"
+          rm -rf /tmp/apollo-ps4
+          git clone --depth 1 https://github.com/bucanero/apollo-ps4.git /tmp/apollo-ps4
           echo "===== APOLLO MAKEFILE ====="
-          find apollo-ref -maxdepth 3 -name "Makefile" -exec echo "--- {} ---" \; -exec cat {} \; | head -n 300 || true
+          find /tmp/apollo-ps4 -maxdepth 3 -name "Makefile" | head -n 10
+          find /tmp/apollo-ps4 -maxdepth 3 -name "Makefile" -exec echo "--- {} ---" \; -exec cat {} \; | head -n 400
+          echo "===== APOLLO CREATE-FSELF LINES ====="
+          grep -R "create-fself\|create-eboot\|paid\|authinfo" /tmp/apollo-ps4 --include="Makefile" --include="*.mk" -n | head -n 60
       - name: Build hello world
         env:
           DOTNET_SYSTEM_GLOBALIZATION_INVARIANT: 1
