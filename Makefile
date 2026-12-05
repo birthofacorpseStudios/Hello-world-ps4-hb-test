@@ -6,11 +6,10 @@ CONTENT_ID := IV0000-CUSA99999_00-HELLOWORLD000000
 CC := clang
 LD := ld.lld
 CREATE_FSELF := $(OO_PS4_TOOLCHAIN)/bin/linux/create-fself
-CREATE_EBOOT := $(OO_PS4_TOOLCHAIN)/bin/linux/create-eboot
 CREATE_GP4 := $(OO_PS4_TOOLCHAIN)/bin/linux/create-gp4
 PKGTOOL := $(OO_PS4_TOOLCHAIN)/bin/linux/PkgTool.Core
 
-CFLAGS := --target=x86_64-pc-freebsd-elf -c -ffreestanding -fPIC -fPIE -I$(OO_PS4_TOOLCHAIN)/include -I$(OO_PS4_TOOLCHAIN)/include/c++/v1 -funwind-tables -fuse-init-array
+CFLAGS := --target=x86_64-pc-freebsd12-elf -c -ffreestanding -fPIC -fPIE -D__PS4__ -I$(OO_PS4_TOOLCHAIN)/include -I$(OO_PS4_TOOLCHAIN)/include/c++/v1 -funwind-tables -fuse-init-array
 LDFLAGS := -m elf_x86_64 -pie --script $(OO_PS4_TOOLCHAIN)/link.x --eh-frame-hdr $(OO_PS4_TOOLCHAIN)/lib/crt1.o -L$(OO_PS4_TOOLCHAIN)/lib -lSceVideoOut -lScePad -lSceSystemService -lkernel -lc
 
 all: pkg
@@ -21,15 +20,14 @@ hello_world.elf: main.o
 main.o: main.c
 	$(CC) $(CFLAGS) main.c -o main.o
 
-eboot.bin: hello_world.elf
-	echo "--- toolchain bin dir ---"
-	ls -lh $(OO_PS4_TOOLCHAIN)/bin/linux/ || true
-	echo "--- create-fself help ---"
-	$(CREATE_FSELF) -h 2>&1 || true
-	$(CREATE_FSELF) --help 2>&1 || true
-	echo "--- create-eboot help (if present) ---"
-	if [ -f $(CREATE_EBOOT) ]; then $(CREATE_EBOOT) -h 2>&1 || true; else echo "NO create-eboot binary"; fi
-	$(CREATE_FSELF) -in=hello_world.elf -out=hello_world.oelf -eboot=eboot.bin -paid 0x3800000000000011 -ptype fake
+authinfo.bin:
+	python3 -c "open('authinfo.bin','wb').write(bytes([1,0,0,0,0,0,0,49,0,0,0,0,128,3,0,32,0,255,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,64,0,64,0,64,0,0,0,0,0,0,0,64,2,0,0,0,0,0,128,0,0,64,255,255,0,0,0,240,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]))"
+	ls -lh authinfo.bin
+	python3 -c "d=open('authinfo.bin','rb').read(); print('authinfo.bin bytes:', len(d), 'head:', d[:16].hex())"
+
+eboot.bin: hello_world.elf authinfo.bin
+	$(CREATE_FSELF) -in=hello_world.elf -out=hello_world.oelf -eboot=eboot.bin -paid 0x3800000000000011 -ptype fake -authinfo authinfo.bin
+	python3 -c "d=open('eboot.bin','rb').read(); a=open('authinfo.bin','rb').read(); print('SELF size:', len(d), 'magic:', d[:4].hex()); print('authinfo full 136 forward:', a in d); print('authinfo head 16 forward:', a[:16] in d); rev=b''.join(a[i:i+8][::-1] for i in range(0,136,8)); print('authinfo word-reversed:', rev in d); print('paid found:', bytes.fromhex('1100000000000038') in d); off=d.find(a[:16]); print('head offset:', hex(off) if off>=0 else 'none'); print('bytes at head offset:', d[off:off+136].hex() if off>=0 else '')"
 	ls -lh eboot.bin
 
 sce_sys/icon0.png:
@@ -75,4 +73,4 @@ pkg: project.gp4
 	ls -lh *.pkg *.elf eboot.bin 2>/dev/null || find . -maxdepth 3 -name "*.pkg" -o -name "eboot.bin" | head -n 20
 
 clean:
-	rm -rf *.o *.elf *.oelf eboot.bin sce_sys output project.gp4
+	rm -rf *.o *.elf *.oelf eboot.bin sce_sys output project.gp4 authinfo.bin
