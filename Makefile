@@ -8,23 +8,19 @@ LD := ld.lld
 CFLAGS := --target=x86_64-pc-freebsd-elf -c -ffreestanding -fPIC -fPIE
 CFLAGS += -I$(TOOLCHAIN)/include -I$(TOOLCHAIN)/include/c++/v1
 CFLAGS += -funwind-tables -fuse-init-array
-LDFLAGS := -m elf_x86_64 -pie --script $(TOOLCHAIN)/link.x --eh-frame-hdr
+LDFLAGS := -m elf_x86_64 -pie --eh-frame-hdr
 LIBS := -L$(TOOLCHAIN)/lib -lSceVideoOut -lScePad -lSceSystemService -lkernel -lc
 
-all: $(TARGET).oelf eboot.bin pkg
+all: $(TARGET).elf eboot.bin pkg
 
-$(TARGET).oelf: main.c
+$(TARGET).elf: main.c
 	$(CC) $(CFLAGS) main.c -o main.o
-	$(LD) $(LDFLAGS) $(TOOLCHAIN)/lib/crt1.o main.o $(LIBS) -o $(TARGET).oelf
-	echo "--- sections ---"
-	readelf -S $(TARGET).oelf || true
+	$(LD) $(LDFLAGS) $(TOOLCHAIN)/lib/crt1.o main.o $(LIBS) -o $(TARGET).elf
 	echo "--- program headers ---"
-	readelf -l $(TARGET).oelf || true
-	echo "--- dynamic ---"
-	readelf -d $(TARGET).oelf || true
+	readelf -l $(TARGET).elf || true
 
-eboot.bin: $(TARGET).oelf
-	$(TOOLCHAIN)/bin/linux/create-fself -in=$(TARGET).oelf -eboot=eboot.bin
+eboot.bin: $(TARGET).elf
+	$(TOOLCHAIN)/bin/linux/create-fself -in=$(TARGET).elf -eboot=eboot.bin
 
 pkg: eboot.bin
 	mkdir -p sce_sys output
