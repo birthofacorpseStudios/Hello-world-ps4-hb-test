@@ -8,6 +8,9 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
+    env:
+      DOTNET_SYSTEM_GLOBALIZATION_INVARIANT: "1"
+      OO_PS4_TOOLCHAIN: /home/runner/PS4Toolchain
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -43,6 +46,7 @@ jobs:
           export OO_PS4_TOOLCHAIN=$HOME/PS4Toolchain
           export PATH=$OO_PS4_TOOLCHAIN/bin/linux:$OO_PS4_TOOLCHAIN/bin:$PATH
           echo "Toolchain: $OO_PS4_TOOLCHAIN"
+          echo "Invariant: $DOTNET_SYSTEM_GLOBALIZATION_INVARIANT"
           ls -la
           make -B
           echo "===== OUTPUT ====="
