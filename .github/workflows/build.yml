@@ -1,66 +1,44 @@
-name: Build PS4 Hello World
+name: build
 
 on:
   push:
-    branches: [ main, master ]
+    branches: [ main ]
   workflow_dispatch:
 
 jobs:
   build:
     runs-on: ubuntu-latest
-    env:
-      DOTNET_SYSTEM_GLOBALIZATION_INVARIANT: "1"
-      OO_PS4_TOOLCHAIN: /home/runner/PS4Toolchain
     steps:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Install dependencies
+      - name: Install toolchain
         run: |
           sudo apt-get update
-          sudo apt-get install -y clang lld llvm git wget unzip
-
-      - name: Install libssl1.1 for PkgTool.Core
-        run: |
-          wget https://launchpad.net/ubuntu/+archive/primary/+files/libssl1.1_1.1.1f-1ubuntu2.23_amd64.deb
+          sudo apt-get install -y git clang lld python3
+          # libssl1.1 needed by PkgTool.Core
+          wget -q https://archive.ubuntu.com/ubuntu/pool/main/o/openssl/libssl1.1_1.1.1f-1ubuntu2.23_amd64.deb -O libssl1.1_1.1.1f-1ubuntu2.23_amd64.deb || true
           sudo dpkg -i libssl1.1_1.1.1f-1ubuntu2.23_amd64.deb || sudo apt-get install -f -y
-          ldconfig -p | grep libssl
+          git clone --depth 1 https://github.com/OpenOrbis/OpenOrbis-PS4-Toolchain.git $HOME/PS4Toolchain
+          ls -lh $HOME/PS4Toolchain/bin/linux/ | head -n 40
+          ls -lh $HOME/PS4Toolchain/bin/ | head -n 40
 
-      - name: Install OpenOrbis toolchain
+      - name: Dump Apollo ref
         run: |
-          cd $HOME
-          wget https://github.com/OpenOrbis/OpenOrbis-PS4-Toolchain/releases/download/v0.5.4/toolchain-llvm-18.tar.gz
-          tar xzf toolchain-llvm-18.tar.gz
-          mv OpenOrbis/PS4Toolchain $HOME/PS4Toolchain
-          echo "OO_PS4_TOOLCHAIN=$HOME/PS4Toolchain" >> $GITHUB_ENV
-          echo "=== CHECK SYS HEADERS ==="
-          ls -lh $HOME/PS4Toolchain/include/sys/types.h
-          ls $HOME/PS4Toolchain/bin || true
-          find $HOME/PS4Toolchain -maxdepth 3 -name "PkgTool.Core*" -o -name "create-fself*" | head -n 20
-
-      - name: Get Apollo Makefile for reference
-        run: |
-          git clone --depth 1 https://github.com/bucanero/apollo-ps4.git apollo-ref
-          echo "===== APOLLO MAKEFILE START ====="
-          cat apollo-ref/Makefile
-          echo "===== APOLLO MAKEFILE END ====="
-          echo "===== APOLLO FSELF / SFO LINES ====="
-          grep -n "create-fself\|paid\|authinfo\|sfo_\|PkgTool\|create-gp4\|pkg_build" apollo-ref/Makefile || true
+          echo "===== APOLLO MAKEFILE ====="
+          find apollo-ref -maxdepth 3 -name "Makefile*" -o -name "*.mk" | head -n 20
+          cat apollo-ref/Makefile 2>/dev/null | head -n 200 || true
+          find apollo-ref -maxdepth 3 -name "Makefile" -exec echo "--- {} ---" \; -exec cat {} \; | head -n 300 || true
+          echo "===== APOLLO MAIN ====="
+          find apollo-ref -maxdepth 3 -name "main.c" | head -n 5
+          echo "===== APOLLO FILES ====="
+          ls -R apollo-ref | head -n 200
 
       - name: Build hello world
+        env:
+          DOTNET_SYSTEM_GLOBALIZATION_INVARIANT: 1
+          OO_PS4_TOOLCHAIN: /home/runner/PS4Toolchain
         run: |
           export OO_PS4_TOOLCHAIN=$HOME/PS4Toolchain
           export PATH=$OO_PS4_TOOLCHAIN/bin/linux:$OO_PS4_TOOLCHAIN/bin:$PATH
-          echo "Toolchain: $OO_PS4_TOOLCHAIN"
-          echo "Invariant: $DOTNET_SYSTEM_GLOBALIZATION_INVARIANT"
-          ls -la
-          make -B
-          echo "===== OUTPUT ====="
-          ls -lh *.pkg *.elf eboot.bin 2>/dev/null || find . -maxdepth 3 -name "*.pkg" -o -name "eboot.bin" | head -n 20
-
-      - name: Upload PKG
-        uses: actions/upload-artifact@v4
-        with:
-          name: hello-world-pkg
-          path: "**/*.pkg"
-          if-no-files-found: warn
+          echo "Toolchain: $
