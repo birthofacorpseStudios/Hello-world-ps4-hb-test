@@ -8,7 +8,6 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
-
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -22,12 +21,8 @@ jobs:
         run: |
           git clone --depth 1 https://github.com/OpenOrbis/OpenOrbis-PS4-Toolchain.git $HOME/oo-toolchain
           echo "OO_PS4_TOOLCHAIN=$HOME/oo-toolchain" >> $GITHUB_ENV
-          echo "=== TOOLCHAIN ROOT ==="
-          ls -la $HOME/oo-toolchain | head -n 100
-          echo "=== TOOLCHAIN BIN ==="
-          ls -R $HOME/oo-toolchain/bin 2>/dev/null | head -n 100
-          echo "=== FIND PKGTOOL ==="
-          find $HOME/oo-toolchain -maxdepth 4 -name "PkgTool.Core*" -o -name "create-fself*" -o -name "create-gp4*" | head -n 50
+          ls $HOME/oo-toolchain/bin || true
+          find $HOME/oo-toolchain -maxdepth 3 -name "PkgTool.Core*" -o -name "create-fself*" | head -n 20
 
       - name: Get Apollo Makefile for reference
         run: |
@@ -35,10 +30,8 @@ jobs:
           echo "===== APOLLO MAKEFILE START ====="
           cat apollo-ref/Makefile
           echo "===== APOLLO MAKEFILE END ====="
-          echo "===== APOLLO CREATE-FSELF LINE ====="
-          grep -n "create-fself\|fself\|paid\|authinfo" apollo-ref/Makefile || true
-          echo "===== APOLLO SFO / GP4 LINES ====="
-          grep -n "sfo_\|PkgTool\|create-gp4\|gp4\|pkg_build\|TITLE_ID\|CONTENT_ID" apollo-ref/Makefile || true
+          echo "===== APOLLO FSELF / SFO LINES ====="
+          grep -n "create-fself\|paid\|authinfo\|sfo_\|PkgTool\|create-gp4\|pkg_build" apollo-ref/Makefile || true
 
       - name: Build hello world
         run: |
@@ -46,12 +39,16 @@ jobs:
           export PATH=$OO_PS4_TOOLCHAIN/bin/linux:$OO_PS4_TOOLCHAIN/bin:$PATH
           echo "Toolchain: $OO_PS4_TOOLCHAIN"
           ls -la
-          ls -la *.c *.h 2>/dev/null || true
-          ls -la $OO_PS4_TOOLCHAIN/bin/linux/ 2>/dev/null || ls -la $OO_PS4_TOOLCHAIN/bin/ 2>/dev/null || true
+          cat Makefile
+          echo "===== MAIN.C ====="
+          cat main.c
+          make -B
+          echo "===== OUTPUT ====="
+          ls -lh *.pkg *.elf eboot.bin 2>/dev/null || find . -maxdepth 3 -name "*.pkg" -o -name "eboot.bin" | head -n 20
 
-          AUTHINFO=$(grep -oE -- "--authinfo[ =][0-9a-fA-F]+" apollo-ref/Makefile | head -n 1 | sed -E 's/.*--authinfo[ =]//')
-          if [ -z "$AUTHINFO" ]; then
-            AUTHINFO=$(grep -oE "authinfo[^ ]* [0-9a-fA-F]+" apollo-ref/Makefile | head -n 1 | awk '{print $NF}')
-          fi
-          if [ -z "$AUTHINFO" ]; then
-            AUTHINFO="[STRIPPED 4626 bytes]
+      - name: Upload PKG
+        uses: actions/upload-artifact@v4
+        with:
+          name: hello-world-pkg
+          path: "**/*.pkg"
+          if-no-files-found: warn
