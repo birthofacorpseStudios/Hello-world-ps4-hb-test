@@ -5,9 +5,9 @@ CONTENT_ID := IV0000-BOCS00001_00-HELLOWORLD000000
 
 CC := clang
 LD := ld.lld
-CREATE_FSELF := $(OO_PS4_TOOLCHAIN)/bin/linux/create-fself
-CREATE_GP4 := $(OO_PS4_TOOLCHAIN)/bin/linux/create-gp4
-PKGTOOL := $(OO_PS4_TOOLCHAIN)/bin/linux/PkgTool.Core
+CREATE_FSELF := create-fself
+CREATE_GP4 := create-gp4
+PKGTOOL := PkgTool.Core
 
 CFLAGS := --target=x86_64-pc-freebsd-elf -c -ffreestanding -fPIC -fPIE -I$(OO_PS4_TOOLCHAIN)/include -I$(OO_PS4_TOOLCHAIN)/include/c++/v1 -funwind-tables -fuse-init-array
 LDFLAGS := -m elf_x86_64 -pie --script $(OO_PS4_TOOLCHAIN)/link.x --eh-frame-hdr $(OO_PS4_TOOLCHAIN)/lib/crt1.o -L$(OO_PS4_TOOLCHAIN)/lib -lSceVideoOut -lScePad -lSceSystemService -lkernel -lc
