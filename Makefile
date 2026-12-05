@@ -5,11 +5,11 @@ TARGET := hello_world
 CC := clang
 LD := ld.lld
 
-CFLAGS := --target=x86_64-pc-freebsd-elf -c -ffreestanding
+CFLAGS := --target=x86_64-pc-freebsd-elf -c -ffreestanding -fPIC -fPIE
 CFLAGS += -I$(TOOLCHAIN)/include -I$(TOOLCHAIN)/include/c++/v1
 CFLAGS += -funwind-tables -fuse-init-array
 LDFLAGS := -m elf_x86_64 -pie --script $(TOOLCHAIN)/link.x --eh-frame-hdr
-LIBS := -L$(TOOLCHAIN)/lib -lSceVideoOut -lScePad -lSceSystemService -lkernel
+LIBS := -L$(TOOLCHAIN)/lib -lSceVideoOut -lScePad -lSceSystemService -lkernel -lc
 
 all: $(TARGET).oelf eboot.bin pkg
 
