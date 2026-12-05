@@ -1,62 +1,52 @@
-name: Build PS4 Hello World PKG
+name: Build PS4 Hello World
 
 on:
   push:
-    branches: [ main ]
+    branches: [ main, master ]
   workflow_dispatch:
 
 jobs:
   build:
-    runs-on: ubuntu-22.04
+    runs-on: ubuntu-latest
+
     steps:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Install deps
+      - name: Install dependencies
         run: |
-          sudo apt update
-          sudo apt install -y clang lld dotnet-sdk-6.0 python3 git binutils
+          sudo apt-get update
+          sudo apt-get install -y clang lld llvm git wget unzip
 
-      - name: Get OpenOrbis SDK + musl
+      - name: Install OpenOrbis toolchain
         run: |
-          mkdir -p $HOME/OpenOrbis
-          cd $HOME/OpenOrbis
-          wget https://github.com/OpenOrbis/OpenOrbis-PS4-Toolchain/releases/download/v0.5.4/toolchain-llvm-18.tar.gz -O toolchain.tar.gz
-          tar -xzf toolchain.tar.gz
-          echo "--- what the tar actually made ---"
-          ls -1 $HOME/OpenOrbis/ || true
-          TOOLCHAIN_DIR=$(dirname $(dirname $(dirname $(find $HOME/OpenOrbis -name "libkernel.h" -path "*orbis*" | head -n 1))))
-          echo "Found toolchain at: $TOOLCHAIN_DIR"
-          echo "OO_PS4_TOOLCHAIN=$TOOLCHAIN_DIR" >> $GITHUB_ENV
-          echo "$TOOLCHAIN_DIR/bin/linux" >> $GITHUB_PATH
-          git clone --depth 1 https://github.com/OpenOrbis/musl.git $TOOLCHAIN_DIR/musl-src
-          ls $TOOLCHAIN_DIR/ || true
+          mkdir -p $HOME/toolchain
+          cd $HOME/toolchain
+          wget -q https://github.com/OpenOrbis/OpenOrbis-PS4-Toolchain/releases/download/v0.5.2/OpenOrbis-PS4-Toolchain-0.5.2-Ubuntu-18.04.zip -O toolchain.zip
+          unzip -q toolchain.zip
+          echo "OO_PS4_TOOLCHAIN=$HOME/toolchain/OpenOrbis-PS4-Toolchain-0.5.2" >> $GITHUB_ENV
+          ls -R $HOME/toolchain/OpenOrbis-PS4-Toolchain-0.5.2/bin | head -n 100
 
-      - name: Build musl and install headers
+      - name: Get Apollo Makefile for reference
         run: |
-          cd $OO_PS4_TOOLCHAIN/musl-src
-          CC="clang --target=x86_64-pc-freebsd-elf" ./configure --target=x86_64 --prefix=$OO_PS4_TOOLCHAIN --disable-shared --enable-static
-          make install-headers
-          ls $OO_PS4_TOOLCHAIN/include/sys/types.h $OO_PS4_TOOLCHAIN/include/stdint.h $OO_PS4_TOOLCHAIN/include/bits/alltypes.h
+          git clone --depth 1 https://github.com/bucanero/apollo-ps4.git apollo-ref
+          echo "===== APOLLO MAKEFILE START ====="
+          cat apollo-ref/Makefile
+          echo "===== APOLLO MAKEFILE END ====="
+          echo "===== APOLLO CREATE-FSELF LINE ====="
+          grep -n "create-fself\|fself\|paid\|authinfo" apollo-ref/Makefile || true
+          echo "===== APOLLO SFO / GP4 LINES ====="
+          grep -n "sfo_\|PkgTool\|create-gp4\|gp4\|pkg_build\|TITLE_ID\|CONTENT_ID" apollo-ref/Makefile || true
 
-      - name: Verify toolchain
+      - name: Build hello world
         run: |
-          ls $OO_PS4_TOOLCHAIN/include/orbis/libkernel.h
-          echo "--- bin/linux ---"
-          ls -1 $OO_PS4_TOOLCHAIN/bin/linux/
-          echo "--- create-fself help ---"
-          $OO_PS4_TOOLCHAIN/bin/linux/create-fself -h || true
-          echo "--- link.x ---"
-          cat $OO_PS4_TOOLCHAIN/link.x || true
-          echo "--- lib ---"
-          ls -1 $OO_PS4_TOOLCHAIN/lib/ || true
+          export OO_PS4_TOOLCHAIN=$HOME/toolchain/OpenOrbis-PS4-Toolchain-0.5.2
+          export PATH=$OO_PS4_TOOLCHAIN/bin/linux:$OO_PS4_TOOLCHAIN/bin:$PATH
+          echo "Toolchain: $OO_PS4_TOOLCHAIN"
+          ls -la
+          ls -la *.c *.h 2>/dev/null || true
 
-      - name: Build
-        run: |
-          make
-
-      - name: Upload PKG
-        uses: actions/upload-artifact@v4
-        with:
-          name: hello-world-pkg
-          path: output/*.pkg
+          # Pull authinfo from Apollo Makefile if it has one, otherwise use all zeros
+          AUTHINFO=$(grep -oE -- "--authinfo[ =][0-9a-fA-F]+" apollo-ref/Makefile | head -n 1 | sed -E 's/.*--authinfo[ =]//')
+          if [ -z "$AUTHINFO" ]; then
+            AUTHINFO=$(grep -oE "
