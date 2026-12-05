@@ -16,6 +16,7 @@ all: $(TARGET).oelf eboot.bin pkg
 $(TARGET).oelf: main.c
 	$(CC) $(CFLAGS) main.c -o main.o
 	$(LD) $(LDFLAGS) $(TOOLCHAIN)/lib/crt1.o main.o $(LIBS) -o $(TARGET).oelf
+	readelf -S $(TARGET).oelf | grep -i sce || echo "NO sce section found"
 
 eboot.bin: $(TARGET).oelf
 	$(TOOLCHAIN)/bin/linux/create-fself -in=$(TARGET).oelf -eboot=eboot.bin
