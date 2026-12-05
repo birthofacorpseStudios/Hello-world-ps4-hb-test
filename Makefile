@@ -18,7 +18,7 @@ $(TARGET).oelf: main.c
 	$(LD) $(LDFLAGS) $(TOOLCHAIN)/lib/crt1.o main.o $(LIBS) -o $(TARGET).oelf
 
 eboot.bin: $(TARGET).oelf
-	$(TOOLCHAIN)/bin/linux/create-fself -in=$(TARGET).oelf -out=eboot.bin --eboot
+	$(TOOLCHAIN)/bin/linux/create-fself -in=$(TARGET).oelf -eboot=eboot.bin
 
 pkg: eboot.bin
 	mkdir -p sce_sys output
