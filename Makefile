@@ -6,6 +6,7 @@ CONTENT_ID := IV0000-CUSA99999_00-HELLOWORLD000000
 CC := clang
 LD := ld.lld
 CREATE_FSELF := $(OO_PS4_TOOLCHAIN)/bin/linux/create-fself
+CREATE_EBOOT := $(OO_PS4_TOOLCHAIN)/bin/linux/create-eboot
 CREATE_GP4 := $(OO_PS4_TOOLCHAIN)/bin/linux/create-gp4
 PKGTOOL := $(OO_PS4_TOOLCHAIN)/bin/linux/PkgTool.Core
 
@@ -21,8 +22,14 @@ main.o: main.c
 	$(CC) $(CFLAGS) main.c -o main.o
 
 eboot.bin: hello_world.elf
-	$(CREATE_FSELF) -in=hello_world.elf -out=hello_world.oelf -eboot=eboot.bin -paid 0x3800000000000011 -ptype fake -authinfo 0x0100000000000031000000008003002000ff000000000000000000000000000000000000000000000000004000400040000000000000004002000000000080000040ffff000000f000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
-	python3 -c "import struct; d=open('eboot.bin','rb').read(); print('SELF size:', len(d)); print('magic:', d[:4].hex()); print('version:', hex(struct.unpack('<I', d[4:8])[0]), 'flags:', hex(struct.unpack('<I', d[8:12])[0]), 'category:', hex(struct.unpack('<I', d[12:16])[0])); print('program_type:', hex(struct.unpack('<Q', d[16:24])[0]), 'content_size:', struct.unpack('<Q', d[24:32])[0]); print('header_size@0x28:', struct.unpack('<Q', d[0x28:0x30])[0], 'meta_size@0x30:', struct.unpack('<Q', d[0x30:0x38])[0], 'file_size@0x38:', struct.unpack('<Q', d[0x38:0x40])[0]); needle=bytes.fromhex('0100000000000031'); off=d.find(needle); print('authinfo head offset:', hex(off) if off>=0 else 'NOT FOUND'); print('bytes at authinfo offset:', d[off:off+152].hex() if off>=0 else ''); print('paid offset:', hex(d.find(bytes.fromhex('1100000000000038'))))"
+	echo "--- toolchain bin dir ---"
+	ls -lh $(OO_PS4_TOOLCHAIN)/bin/linux/ || true
+	echo "--- create-fself help ---"
+	$(CREATE_FSELF) -h 2>&1 || true
+	$(CREATE_FSELF) --help 2>&1 || true
+	echo "--- create-eboot help (if present) ---"
+	if [ -f $(CREATE_EBOOT) ]; then $(CREATE_EBOOT) -h 2>&1 || true; else echo "NO create-eboot binary"; fi
+	$(CREATE_FSELF) -in=hello_world.elf -out=hello_world.oelf -eboot=eboot.bin -paid 0x3800000000000011 -ptype fake
 	ls -lh eboot.bin
 
 sce_sys/icon0.png:
