@@ -20,6 +20,12 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y clang lld llvm git wget unzip
 
+      - name: Install libssl1.1 for PkgTool.Core
+        run: |
+          wget https://launchpad.net/ubuntu/+archive/primary/+files/libssl1.1_1.1.1f-1ubuntu2.23_amd64.deb
+          sudo dpkg -i libssl1.1_1.1.1f-1ubuntu2.23_amd64.deb || sudo apt-get install -f -y
+          ldconfig -p | grep libssl
+
       - name: Install OpenOrbis toolchain
         run: |
           cd $HOME
