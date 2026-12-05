@@ -8,17 +8,17 @@ LD := ld.lld
 CFLAGS := --target=x86_64-pc-freebsd-elf -c -ffreestanding -fPIC -fPIE
 CFLAGS += -I$(TOOLCHAIN)/include -I$(TOOLCHAIN)/include/c++/v1
 CFLAGS += -funwind-tables -fuse-init-array
-LDFLAGS := -m elf_x86_64 -pie --eh-frame-hdr
+LDFLAGS := -m elf_x86_64 -pie --script $(TOOLCHAIN)/link.x --eh-frame-hdr
 LIBS := -L$(TOOLCHAIN)/lib -lSceVideoOut -lScePad -lSceSystemService -lkernel -lc
 
-all: $(TARGET).elf eboot.bin pkg
+all: $(TARGET).oelf eboot.bin pkg
 
-$(TARGET).elf: main.c
+$(TARGET).oelf: main.c
 	$(CC) $(CFLAGS) main.c -o main.o
-	$(LD) $(LDFLAGS) $(TOOLCHAIN)/lib/crt1.o main.o $(LIBS) -o $(TARGET).elf
+	$(LD) $(LDFLAGS) $(TOOLCHAIN)/lib/crt1.o main.o $(LIBS) -o $(TARGET).oelf
 
-eboot.bin: $(TARGET).elf
-	$(TOOLCHAIN)/bin/linux/create-fself -in=$(TARGET).elf -out=$(TARGET).oelf -eboot=eboot.bin
+eboot.bin: $(TARGET).oelf
+	$(TOOLCHAIN)/bin/linux/create-fself -in=$(TARGET).oelf -out=eboot.bin
 
 pkg: eboot.bin
 	mkdir -p sce_sys output
