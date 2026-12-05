@@ -21,7 +21,7 @@ main.o: main.c
 	$(CC) $(CFLAGS) main.c -o main.o
 
 eboot.bin: hello_world.elf
-	$(CREATE_FSELF) -in=hello_world.elf -out=hello_world.oelf -eboot=eboot.bin -paid 0x3800000000000011 -ptype fake
+	$(CREATE_FSELF) -in=hello_world.elf -out=hello_world.oelf -eboot=eboot.bin -paid 0x3800000000000011 -ptype fake -authinfo 0100000000000031000000008003002000ff000000000000000000000000000000000000000000000000004000400040000000000000004002000000000080000040ffff000000f0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
 	ls -lh eboot.bin
 
 sce_sys/icon0.png:
