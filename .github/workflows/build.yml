@@ -15,7 +15,7 @@ jobs:
       - name: Install deps
         run: |
           sudo apt update
-          sudo apt install -y clang lld dotnet-sdk-6.0 python3 git
+          sudo apt install -y clang lld dotnet-sdk-6.0 python3 git binutils
 
       - name: Get OpenOrbis SDK + musl
         run: |
@@ -46,8 +46,10 @@ jobs:
           ls -1 $OO_PS4_TOOLCHAIN/bin/linux/
           echo "--- create-fself help ---"
           $OO_PS4_TOOLCHAIN/bin/linux/create-fself -h || true
-          $OO_PS4_TOOLCHAIN/bin/linux/create-fself --help || true
-          ls $OO_PS4_TOOLCHAIN/lib/ | head -n 20
+          echo "--- link.x ---"
+          cat $OO_PS4_TOOLCHAIN/link.x || true
+          echo "--- lib ---"
+          ls -1 $OO_PS4_TOOLCHAIN/lib/ || true
 
       - name: Build
         run: |
