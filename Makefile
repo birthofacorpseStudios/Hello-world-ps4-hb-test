@@ -38,15 +38,13 @@ sce_sys/about/right.sprx:
 pkg: eboot.bin sce_sys/icon0.png sce_sys/about/right.sprx
 	mkdir -p sce_sys output
 	$(TOOLCHAIN)/bin/linux/PkgTool.Core sfo_new sce_sys/param.sfo
-	@echo "--- sfo_setentry help ---"
-	$(TOOLCHAIN)/bin/linux/PkgTool.Core sfo_setentry --help || true
-	$(TOOLCHAIN)/bin/linux/PkgTool.Core sfo_setentry --value "Hello World" --type string --max-size 128 sce_sys/param.sfo TITLE
-	$(TOOLCHAIN)/bin/linux/PkgTool.Core sfo_setentry --value "BOCS00001" --type string --max-size 12 sce_sys/param.sfo TITLE_ID
-	$(TOOLCHAIN)/bin/linux/PkgTool.Core sfo_setentry --value "$(CONTENT_ID)" --type string --max-size 48 sce_sys/param.sfo CONTENT_ID
-	$(TOOLCHAIN)/bin/linux/PkgTool.Core sfo_setentry --value "gd" --type string --max-size 4 sce_sys/param.sfo CATEGORY
-	$(TOOLCHAIN)/bin/linux/PkgTool.Core sfo_setentry --value "obs" --type string --max-size 4 sce_sys/param.sfo FORMAT
-	$(TOOLCHAIN)/bin/linux/PkgTool.Core sfo_setentry --value "01.00" --type string --max-size 8 sce_sys/param.sfo VERSION
-	$(TOOLCHAIN)/bin/linux/PkgTool.Core sfo_setentry --value "01.00" --type string --max-size 8 sce_sys/param.sfo APP_VER
+	$(TOOLCHAIN)/bin/linux/PkgTool.Core sfo_setentry --value "Hello World" --type string --maxsize 128 sce_sys/param.sfo TITLE
+	$(TOOLCHAIN)/bin/linux/PkgTool.Core sfo_setentry --value "BOCS00001" --type string --maxsize 12 sce_sys/param.sfo TITLE_ID
+	$(TOOLCHAIN)/bin/linux/PkgTool.Core sfo_setentry --value "$(CONTENT_ID)" --type string --maxsize 48 sce_sys/param.sfo CONTENT_ID
+	$(TOOLCHAIN)/bin/linux/PkgTool.Core sfo_setentry --value "gd" --type string --maxsize 4 sce_sys/param.sfo CATEGORY
+	$(TOOLCHAIN)/bin/linux/PkgTool.Core sfo_setentry --value "obs" --type string --maxsize 4 sce_sys/param.sfo FORMAT
+	$(TOOLCHAIN)/bin/linux/PkgTool.Core sfo_setentry --value "01.00" --type string --maxsize 8 sce_sys/param.sfo VERSION
+	$(TOOLCHAIN)/bin/linux/PkgTool.Core sfo_setentry --value "01.00" --type string --maxsize 8 sce_sys/param.sfo APP_VER
 	$(TOOLCHAIN)/bin/linux/PkgTool.Core sfo_setentry --value "0" --type integer sce_sys/param.sfo APP_TYPE
 	$(TOOLCHAIN)/bin/linux/PkgTool.Core sfo_setentry --value "0" --type integer sce_sys/param.sfo ATTRIBUTE
 	$(TOOLCHAIN)/bin/linux/PkgTool.Core sfo_setentry --value "0" --type integer sce_sys/param.sfo PARENTAL_LEVEL
