@@ -21,8 +21,8 @@ main.o: main.c
 	$(CC) $(CFLAGS) main.c -o main.o
 
 eboot.bin: hello_world.elf
-	$(CREATE_FSELF) -in=hello_world.elf -out=hello_world.oelf -eboot=eboot.bin -paid 0x3800000000000011 -ptype fake -authinfo 0100000000000031000000008003002000ff000000000000000000000000000000000000000000000000004000400040000000000000004002000000000080000040ffff000000f000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
-	python3 -c "d=open('eboot.bin','rb').read(); print('SELF magic first4:', d[:4].hex(), 'expect 4f153d1d'); print('ELF size:', len(d)); print('paid 1100000000000038 found:', bytes.fromhex('1100000000000038') in d); print('authinfo head 01000000000000310000000080030020 found:', bytes.fromhex('01000000000000310000000080030020') in d)"
+	$(CREATE_FSELF) -in=hello_world.elf -out=hello_world.oelf -eboot=eboot.bin -paid 0x3800000000000011 -ptype fake -authinfo 0x0100000000000031000000008003002000ff000000000000000000000000000000000000000000000000004000400040000000000000004002000000000080000040ffff000000f000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
+	python3 -c "import struct; d=open('eboot.bin','rb').read(); hs=struct.unpack('<Q', d[0x28:0x30])[0]; ms=struct.unpack('<Q', d[0x30:0x38])[0]; off=hs+ms-0x100; print('SELF header_size:', hs, 'meta_size:', ms, 'fake_auth_off:', hex(off)); print('region first 152 bytes:', d[off:off+152].hex()); print('authinfo head found:', bytes.fromhex('0100000000000031') in d); print('paid found:', bytes.fromhex('1100000000000038') in d)"
 	ls -lh eboot.bin
 
 sce_sys/icon0.png:
