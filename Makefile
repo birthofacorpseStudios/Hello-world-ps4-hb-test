@@ -3,8 +3,8 @@ TITLE := Hello World
 TITLE_ID := BOCS00001
 CONTENT_ID := IV0000-BOCS00001_00-HELLOWORLD000000
 
-CC := $(OO_PS4_TOOLCHAIN)/bin/linux/clang
-LD := $(OO_PS4_TOOLCHAIN)/bin/linux/ld.lld
+CC := clang
+LD := ld.lld
 CREATE_FSELF := $(OO_PS4_TOOLCHAIN)/bin/linux/create-fself
 CREATE_GP4 := $(OO_PS4_TOOLCHAIN)/bin/linux/create-gp4
 PKGTOOL := $(OO_PS4_TOOLCHAIN)/bin/linux/PkgTool.Core
