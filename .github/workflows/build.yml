@@ -42,7 +42,11 @@ jobs:
       - name: Verify toolchain
         run: |
           ls $OO_PS4_TOOLCHAIN/include/orbis/libkernel.h
-          ls $OO_PS4_TOOLCHAIN/bin/linux/
+          echo "--- bin/linux ---"
+          ls -1 $OO_PS4_TOOLCHAIN/bin/linux/
+          echo "--- create-fself help ---"
+          $OO_PS4_TOOLCHAIN/bin/linux/create-fself -h || true
+          $OO_PS4_TOOLCHAIN/bin/linux/create-fself --help || true
           ls $OO_PS4_TOOLCHAIN/lib/ | head -n 20
 
       - name: Build
