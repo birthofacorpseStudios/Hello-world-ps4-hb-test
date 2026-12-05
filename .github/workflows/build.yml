@@ -19,14 +19,15 @@ jobs:
 
       - name: Install OpenOrbis toolchain
         run: |
-          git clone --depth 1 https://github.com/OpenOrbis/OpenOrbis-PS4-Toolchain.git $HOME/oo-toolchain
-          cd $HOME/oo-toolchain
-          git submodule update --init --recursive
-          echo "OO_PS4_TOOLCHAIN=$HOME/oo-toolchain" >> $GITHUB_ENV
+          cd $HOME
+          wget https://github.com/OpenOrbis/OpenOrbis-PS4-Toolchain/releases/download/v0.5.4/toolchain-llvm-18.tar.gz
+          tar xzf toolchain-llvm-18.tar.gz
+          mv OpenOrbis/PS4Toolchain $HOME/PS4Toolchain
+          echo "OO_PS4_TOOLCHAIN=$HOME/PS4Toolchain" >> $GITHUB_ENV
           echo "=== CHECK SYS HEADERS ==="
-          ls -lh $HOME/oo-toolchain/include/sys/types.h
-          ls $HOME/oo-toolchain/bin || true
-          find $HOME/oo-toolchain -maxdepth 3 -name "PkgTool.Core*" -o -name "create-fself*" | head -n 20
+          ls -lh $HOME/PS4Toolchain/include/sys/types.h
+          ls $HOME/PS4Toolchain/bin || true
+          find $HOME/PS4Toolchain -maxdepth 3 -name "PkgTool.Core*" -o -name "create-fself*" | head -n 20
 
       - name: Get Apollo Makefile for reference
         run: |
@@ -39,7 +40,7 @@ jobs:
 
       - name: Build hello world
         run: |
-          export OO_PS4_TOOLCHAIN=$HOME/oo-toolchain
+          export OO_PS4_TOOLCHAIN=$HOME/PS4Toolchain
           export PATH=$OO_PS4_TOOLCHAIN/bin/linux:$OO_PS4_TOOLCHAIN/bin:$PATH
           echo "Toolchain: $OO_PS4_TOOLCHAIN"
           ls -la
