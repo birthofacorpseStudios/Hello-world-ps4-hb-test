@@ -55,7 +55,7 @@ int main(void) {
     }
 
     void *addr = framebuffer;
-    sceVideoOutRegisterBuffers(videoOut, 0, &addr, 1, &attr, 0);
+    sceVideoOutRegisterBuffers(videoOut, 0, &addr, 1, &attr);
 
     int pad = scePadOpen(0, 0, 0, NULL);
     OrbisPadData padData;
