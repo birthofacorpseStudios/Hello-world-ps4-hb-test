@@ -21,10 +21,11 @@ $(TARGET).elf: main.c
 eboot.bin: $(TARGET).elf
 	$(TOOLCHAIN)/bin/linux/create-fself -in=$(TARGET).elf -out=$(TARGET).oelf -eboot=eboot.bin --paid 0x3800000000000011
 
-# 512x512 solid blue PNG, no PIL needed - pure python + zlib
+# Known-valid 1x1 blue PNG via base64 - replaces hand-rolled PNG
 sce_sys/icon0.png:
 	mkdir -p sce_sys
-	python3 -c "import zlib,struct; w=h=512; raw=b''.join(b'\x00'+b'\x20\x20\x80\xff'*w for _ in range(h)); png=b'\x89PNG\r\n\x1a\n'+struct.pack('>I',13)+b'IHDR'+struct.pack('>IIBBBBB',w,h,8,6,0,0,0)+struct.pack('>I',zlib.crc32(b'IHDR'+struct.pack('>IIBBBBB',w,h,8,6,0,0,0))&0xffffffff)+struct.pack('>I',len(zlib.compress(raw)))+b'IDAT'+zlib.compress(raw)+struct.pack('>I',zlib.crc32(b'IDAT'+zlib.compress(raw))&0xffffffff)+struct.pack('>I',0)+b'IEND'+struct.pack('>I',zlib.crc32(b'IEND')&0xffffffff); open('sce_sys/icon0.png','wb').write(png)"
+	echo "[STRIPPED 96 bytes]" | base64 -d > sce_sys/icon0.png
+	python3 -c "import struct,zlib; d=open('sce_sys/icon0.png','rb').read(); print('icon bytes:',len(d),'magic:',d[:8]); assert d[:8]==b'\x89PNG\r\n\x1a\n', 'BAD PNG MAGIC'"
 	ls -lh sce_sys/icon0.png
 
 pkg: eboot.bin sce_sys/icon0.png
@@ -46,7 +47,14 @@ pkg: eboot.bin sce_sys/icon0.png
 	cat project.gp4
 	$(TOOLCHAIN)/bin/linux/PkgTool.Core pkg_build project.gp4 output
 	ls -lh output/
-	$(TOOLCHAIN)/bin/linux/PkgTool.Core pkg_validate output/*.pkg || true
+	@echo "--- validate ---"
+	$(TOOLCHAIN)/bin/linux/PkgTool.Core pkg_validate output/*.pkg
+	@echo "--- list entries ---"
+	$(TOOLCHAIN)/bin/linux/PkgTool.Core pkg_listentries output/*.pkg
+	@echo "--- round-trip extract test ---"
+	rm -rf /tmp/pkgtest && mkdir -p /tmp/pkgtest
+	$(TOOLCHAIN)/bin/linux/PkgTool.Core pkg_extract output/*.pkg /tmp/pkgtest
+	find /tmp/pkgtest -type f -exec ls -lh {} \;
 
 clean:
 	rm -f *.o *.elf *.oelf eboot.bin project.gp4
