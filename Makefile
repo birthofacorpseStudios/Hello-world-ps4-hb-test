@@ -1,6 +1,7 @@
 # Hello World - OpenOrbis PS4 Toolchain - FLAT repo version
 TOOLCHAIN := $(OO_PS4_TOOLCHAIN)
 TARGET := hello_world
+CONTENT_ID := IV0000-CUSA00001_00-HELLOWORLD000000
 
 CC := clang
 LD := ld.lld
@@ -16,20 +17,25 @@ all: $(TARGET).elf eboot.bin pkg
 $(TARGET).elf: main.c
 	$(CC) $(CFLAGS) main.c -o main.o
 	$(LD) $(LDFLAGS) $(TOOLCHAIN)/lib/crt1.o main.o $(LIBS) -o $(TARGET).elf
-	ls -lh $(TARGET).elf
 
 eboot.bin: $(TARGET).elf
 	$(TOOLCHAIN)/bin/linux/create-fself -in=$(TARGET).elf -out=$(TARGET).oelf -eboot=eboot.bin --paid 0x3800000000000011
-	ls -lh eboot.bin $(TARGET).oelf
 
 pkg: eboot.bin
-	@echo "--- PkgTool help ---"
-	$(TOOLCHAIN)/bin/linux/PkgTool.Core --help || $(TOOLCHAIN)/bin/linux/PkgTool.Core help || true
-	@echo "--- create-gp4 help ---"
-	$(TOOLCHAIN)/bin/linux/create-gp4 --help || $(TOOLCHAIN)/bin/linux/create-gp4 -h || $(TOOLCHAIN)/bin/linux/create-gp4 help || true
-	@echo "--- eboot check ---"
-	ls -lh eboot.bin
-	@echo "PKG STEP IS DIAGNOSTIC ONLY - no PKG built this run"
+	mkdir -p sce_sys output
+	$(TOOLCHAIN)/bin/linux/PkgTool.Core sfo_new sce_sys/param.sfo
+	$(TOOLCHAIN)/bin/linux/PkgTool.Core sfo_setentry --value "Hello World" --type string sce_sys/param.sfo TITLE
+	$(TOOLCHAIN)/bin/linux/PkgTool.Core sfo_setentry --value "CUSA00001" --type string sce_sys/param.sfo TITLE_ID
+	$(TOOLCHAIN)/bin/linux/PkgTool.Core sfo_setentry --value "$(CONTENT_ID)" --type string sce_sys/param.sfo CONTENT_ID
+	$(TOOLCHAIN)/bin/linux/PkgTool.Core sfo_setentry --value "gd" --type string sce_sys/param.sfo CATEGORY
+	$(TOOLCHAIN)/bin/linux/PkgTool.Core sfo_setentry --value "01.00" --type string sce_sys/param.sfo VERSION
+	$(TOOLCHAIN)/bin/linux/PkgTool.Core sfo_setentry --value "01.00" --type string sce_sys/param.sfo APP_VER
+	$(TOOLCHAIN)/bin/linux/PkgTool.Core sfo_listentries sce_sys/param.sfo
+	$(TOOLCHAIN)/bin/linux/create-gp4 -out project.gp4 --content-id=$(CONTENT_ID) --files "eboot.bin sce_sys/param.sfo"
+	cat project.gp4
+	$(TOOLCHAIN)/bin/linux/PkgTool.Core pkg_build project.gp4 output
+	ls -lh output/
 
 clean:
 	rm -f *.o *.elf *.oelf eboot.bin project.gp4
+	rm -rf sce_sys output
