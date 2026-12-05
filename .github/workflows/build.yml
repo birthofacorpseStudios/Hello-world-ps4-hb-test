@@ -20,12 +20,14 @@ jobs:
 
       - name: Install OpenOrbis toolchain
         run: |
-          mkdir -p $HOME/toolchain
-          cd $HOME/toolchain
-          wget -q https://github.com/OpenOrbis/OpenOrbis-PS4-Toolchain/releases/download/v0.5.2/OpenOrbis-PS4-Toolchain-0.5.2-Ubuntu-18.04.zip -O toolchain.zip
-          unzip -q toolchain.zip
-          echo "OO_PS4_TOOLCHAIN=$HOME/toolchain/OpenOrbis-PS4-Toolchain-0.5.2" >> $GITHUB_ENV
-          ls -R $HOME/toolchain/OpenOrbis-PS4-Toolchain-0.5.2/bin | head -n 100
+          git clone --depth 1 https://github.com/OpenOrbis/OpenOrbis-PS4-Toolchain.git $HOME/oo-toolchain
+          echo "OO_PS4_TOOLCHAIN=$HOME/oo-toolchain" >> $GITHUB_ENV
+          echo "=== TOOLCHAIN ROOT ==="
+          ls -la $HOME/oo-toolchain | head -n 100
+          echo "=== TOOLCHAIN BIN ==="
+          ls -R $HOME/oo-toolchain/bin 2>/dev/null | head -n 100
+          echo "=== FIND PKGTOOL ==="
+          find $HOME/oo-toolchain -maxdepth 4 -name "PkgTool.Core*" -o -name "create-fself*" -o -name "create-gp4*" | head -n 50
 
       - name: Get Apollo Makefile for reference
         run: |
@@ -40,13 +42,16 @@ jobs:
 
       - name: Build hello world
         run: |
-          export OO_PS4_TOOLCHAIN=$HOME/toolchain/OpenOrbis-PS4-Toolchain-0.5.2
+          export OO_PS4_TOOLCHAIN=$HOME/oo-toolchain
           export PATH=$OO_PS4_TOOLCHAIN/bin/linux:$OO_PS4_TOOLCHAIN/bin:$PATH
           echo "Toolchain: $OO_PS4_TOOLCHAIN"
           ls -la
           ls -la *.c *.h 2>/dev/null || true
+          ls -la $OO_PS4_TOOLCHAIN/bin/linux/ 2>/dev/null || ls -la $OO_PS4_TOOLCHAIN/bin/ 2>/dev/null || true
 
-          # Pull authinfo from Apollo Makefile if it has one, otherwise use all zeros
           AUTHINFO=$(grep -oE -- "--authinfo[ =][0-9a-fA-F]+" apollo-ref/Makefile | head -n 1 | sed -E 's/.*--authinfo[ =]//')
           if [ -z "$AUTHINFO" ]; then
-            AUTHINFO=$(grep -oE "
+            AUTHINFO=$(grep -oE "authinfo[^ ]* [0-9a-fA-F]+" apollo-ref/Makefile | head -n 1 | awk '{print $NF}')
+          fi
+          if [ -z "$AUTHINFO" ]; then
+            AUTHINFO="[STRIPPED 4626 bytes]
