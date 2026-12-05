@@ -16,14 +16,20 @@ all: $(TARGET).elf eboot.bin pkg
 $(TARGET).elf: main.c
 	$(CC) $(CFLAGS) main.c -o main.o
 	$(LD) $(LDFLAGS) $(TOOLCHAIN)/lib/crt1.o main.o $(LIBS) -o $(TARGET).elf
+	ls -lh $(TARGET).elf
 
 eboot.bin: $(TARGET).elf
 	$(TOOLCHAIN)/bin/linux/create-fself -in=$(TARGET).elf -out=$(TARGET).oelf -eboot=eboot.bin --paid 0x3800000000000011
+	ls -lh eboot.bin $(TARGET).oelf
 
 pkg: eboot.bin
-	mkdir -p sce_sys output
-	$(TOOLCHAIN)/bin/linux/create-gp4 --content-id IV0000-HELLOW00001_00-HELLOWORLD000000 --passcode 00000000000000000000000000000000 sce_sys/param.sfo eboot.bin || true
-	$(TOOLCHAIN)/bin/linux/PkgTool.Core pkg_build project.gp4 ./output || true
+	@echo "--- PkgTool help ---"
+	$(TOOLCHAIN)/bin/linux/PkgTool.Core --help || $(TOOLCHAIN)/bin/linux/PkgTool.Core help || true
+	@echo "--- create-gp4 help ---"
+	$(TOOLCHAIN)/bin/linux/create-gp4 --help || $(TOOLCHAIN)/bin/linux/create-gp4 -h || $(TOOLCHAIN)/bin/linux/create-gp4 help || true
+	@echo "--- eboot check ---"
+	ls -lh eboot.bin
+	@echo "PKG STEP IS DIAGNOSTIC ONLY - no PKG built this run"
 
 clean:
 	rm -f *.o *.elf *.oelf eboot.bin project.gp4
