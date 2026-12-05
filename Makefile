@@ -26,7 +26,7 @@ eboot.bin: hello_world.elf
 
 sce_sys/icon0.png:
 	mkdir -p sce_sys
-	python3 -c "import zlib,struct; w,h=512,512; raw=b''.join(b'\x00'+b'\x00\x00\xff\xff'*w for _ in range(h)); ch=lambda t,d: struct.pack('>I',len(d))+t+d+struct.pack('>I',zlib.crc32(t+d)&0xffffffff); png=b'\x89PNG\r\n\x1a\n'; png+=ch(b'IHDR',struct.pack('>IIBBBBB',w,h,8,6,0,0,0)); png+=ch(b'IDAT',zlib.compress(raw)); png+=ch(b'IEND',b''); open('sce_sys/icon0.png','wb').write(png)"
+	if [ -f icon0.png ]; then cp icon0.png sce_sys/icon0.png; echo "USING ASTRO ICON"; else python3 -c "import zlib,struct; w,h=512,512; raw=b''.join(b'\x00'+b'\x00\x00\xff\xff'*w for _ in range(h)); ch=lambda t,d: struct.pack('>I',len(d))+t+d+struct.pack('>I',zlib.crc32(t+d)&0xffffffff); png=b'\x89PNG\r\n\x1a\n'; png+=ch(b'IHDR',struct.pack('>IIBBBBB',w,h,8,6,0,0,0)); png+=ch(b'IDAT',zlib.compress(raw)); png+=ch(b'IEND',b''); open('sce_sys/icon0.png','wb').write(png)"; fi
 	python3 -c "import struct; d=open('sce_sys/icon0.png','rb').read(); print('icon bytes:',len(d),'magic:',d[:8]); assert d[:8]==b'\x89PNG\r\n\x1a\n', 'BAD PNG MAGIC'"
 	ls -lh sce_sys/icon0.png
 
@@ -34,37 +34,3 @@ sce_sys/param.sfo: sce_sys/icon0.png
 	mkdir -p sce_sys output
 	$(PKGTOOL) sfo_new sce_sys/param.sfo
 	$(PKGTOOL) sfo_setentry --value "$(TITLE)" --type string --maxsize 128 sce_sys/param.sfo TITLE
-	$(PKGTOOL) sfo_setentry --value "$(TITLE_ID)" --type string --maxsize 12 sce_sys/param.sfo TITLE_ID
-	$(PKGTOOL) sfo_setentry --value "$(CONTENT_ID)" --type string --maxsize 48 sce_sys/param.sfo CONTENT_ID
-	$(PKGTOOL) sfo_setentry --value "gd" --type string --maxsize 4 sce_sys/param.sfo CATEGORY
-	$(PKGTOOL) sfo_setentry --value "obs" --type string --maxsize 4 sce_sys/param.sfo FORMAT
-	$(PKGTOOL) sfo_setentry --value "01.00" --type string --maxsize 8 sce_sys/param.sfo VERSION
-	$(PKGTOOL) sfo_setentry --value "01.00" --type string --maxsize 8 sce_sys/param.sfo APP_VER
-	$(PKGTOOL) sfo_setentry --value "0" --type integer sce_sys/param.sfo APP_TYPE
-	$(PKGTOOL) sfo_setentry --value "0" --type integer sce_sys/param.sfo ATTRIBUTE
-	$(PKGTOOL) sfo_setentry --value "0" --type integer sce_sys/param.sfo PARENTAL_LEVEL
-	$(PKGTOOL) sfo_setentry --value "16777216" --type integer sce_sys/param.sfo SYSTEM_VER
-	$(PKGTOOL) sfo_listentries sce_sys/param.sfo
-
-project.gp4: sce_sys/param.sfo eboot.bin
-	$(CREATE_GP4) -out project.gp4 --content-id=$(CONTENT_ID) --files "eboot.bin sce_sys/param.sfo sce_sys/icon0.png"
-	echo "--- project.gp4 full ---"
-	cat project.gp4
-
-pkg: project.gp4
-	$(PKGTOOL) pkg_build project.gp4 output
-	ls -lh output/
-	sha256sum output/*.pkg
-	echo "--- validate ---"
-	$(PKGTOOL) pkg_validate output/*.pkg
-	echo "--- list entries ---"
-	$(PKGTOOL) pkg_listentries output/*.pkg
-	echo "--- round-trip extract test ---"
-	rm -rf /tmp/pkgtest && mkdir -p /tmp/pkgtest
-	$(PKGTOOL) pkg_extract output/*.pkg /tmp/pkgtest
-	find /tmp/pkgtest -type f -exec ls -lh {} \;
-	echo "===== OUTPUT ====="
-	ls -lh *.pkg *.elf eboot.bin 2>/dev/null || find . -maxdepth 3 -name "*.pkg" -o -name "eboot.bin" | head -n 20
-
-clean:
-	rm -rf *.o *.elf *.oelf eboot.bin sce_sys output project.gp4
