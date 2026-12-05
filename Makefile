@@ -1,7 +1,7 @@
 # Hello World - OpenOrbis PS4 Toolchain - FLAT repo version
 TOOLCHAIN := $(OO_PS4_TOOLCHAIN)
 TARGET := hello_world
-CONTENT_ID := IV0000-CUSA00001_00-HELLOWORLD000000
+CONTENT_ID := IV0000-BOCS00001_00-HELLOWORLD000000
 
 CC := clang
 LD := ld.lld
@@ -32,7 +32,7 @@ pkg: eboot.bin sce_sys/icon0.png
 	mkdir -p sce_sys output
 	$(TOOLCHAIN)/bin/linux/PkgTool.Core sfo_new sce_sys/param.sfo
 	$(TOOLCHAIN)/bin/linux/PkgTool.Core sfo_setentry --value "Hello World" --type string sce_sys/param.sfo TITLE
-	$(TOOLCHAIN)/bin/linux/PkgTool.Core sfo_setentry --value "CUSA00001" --type string sce_sys/param.sfo TITLE_ID
+	$(TOOLCHAIN)/bin/linux/PkgTool.Core sfo_setentry --value "BOCS00001" --type string sce_sys/param.sfo TITLE_ID
 	$(TOOLCHAIN)/bin/linux/PkgTool.Core sfo_setentry --value "$(CONTENT_ID)" --type string sce_sys/param.sfo CONTENT_ID
 	$(TOOLCHAIN)/bin/linux/PkgTool.Core sfo_setentry --value "gd" --type string sce_sys/param.sfo CATEGORY
 	$(TOOLCHAIN)/bin/linux/PkgTool.Core sfo_setentry --value "obs" --type string sce_sys/param.sfo FORMAT
