@@ -12,24 +12,32 @@ jobs:
       - name: Install dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y git clang lld python3 wget
+          sudo apt-get install -y git clang lld python3 wget curl
       - name: Install libssl1.1 for PkgTool.Core
         run: |
-          wget -q https://archive.ubuntu.com/ubuntu/pool/main/o/openssl/libssl1.1_1.1.1f-1ubuntu2.23_amd64.deb -O libssl1.1_1.1.1f-1ubuntu2.23_amd64.deb || true
-          sudo dpkg -i libssl1.1_1.1.1f-1ubuntu2.23_amd64.deb || sudo apt-get install -f -y
+          for URL in https://archive.ubuntu.com/ubuntu/pool/main/o/openssl/libssl1.1_1.1.1f-1ubuntu2.22_amd64.deb https://archive.ubuntu.com/ubuntu/pool/main/o/openssl/libssl1.1_1.1.1f-1ubuntu2.19_amd64.deb https://archive.ubuntu.com/ubuntu/pool/main/o/openssl/libssl1.1_1.1.1f-1ubuntu2.1_amd64.deb; do echo "Trying $URL"; wget -q "$URL" -O libssl1.1.deb && [ -s libssl1.1.deb ] && break || rm -f libssl1.1.deb; done
+          ls -lh libssl1.1.deb
+          sudo dpkg -i libssl1.1.deb || sudo apt-get install -f -y
       - name: Install OpenOrbis toolchain
         run: |
-          git clone --depth 1 https://github.com/OpenOrbis/OpenOrbis-PS4-Toolchain.git $HOME/PS4Toolchain
-          ls -lh $HOME/PS4Toolchain/bin/linux/ | head -n 40
+          mkdir -p $HOME/PS4Toolchain
+          cd $HOME/PS4Toolchain
+          wget -q https://github.com/OpenOrbis/OpenOrbis-PS4-Toolchain/releases/download/v0.5.2/v0.5.2.tar.gz -O v0.5.2.tar.gz
+          ls -lh v0.5.2.tar.gz
+          tar -xzf v0.5.2.tar.gz
+          rm v0.5.2.tar.gz
+          echo "--- toolchain tree ---"
+          find $HOME/PS4Toolchain -maxdepth 3 -type d | head -n 40
+          echo "--- PkgTool / create tools ---"
+          find $HOME/PS4Toolchain -name "PkgTool*" -o -name "create-fself" -o -name "create-gp4" | head -n 20
+          ls -lh $HOME/PS4Toolchain/bin/linux/ 2>/dev/null | head -n 40 || true
+          ls -lh $HOME/PS4Toolchain/bin/ 2>/dev/null | head -n 40 || true
       - name: Get Apollo Makefile for reference
         run: |
           echo "===== APOLLO FILES ====="
-          ls -R apollo-ref | head -n 200
+          ls -R apollo-ref 2>/dev/null | head -n 200 || echo "no apollo-ref folder in this run"
           echo "===== APOLLO MAKEFILE ====="
-          find apollo-ref -maxdepth 3 -name "Makefile*" | head -n 20
-          find apollo-ref -maxdepth 3 -name "Makefile" -exec echo "--- {} ---" \; -exec cat {} \; | head -n 300
-          echo "===== APOLLO MAIN ====="
-          find apollo-ref -maxdepth 3 -name "main.c" | head -n 5
+          find apollo-ref -maxdepth 3 -name "Makefile" -exec echo "--- {} ---" \; -exec cat {} \; | head -n 300 || true
       - name: Build hello world
         env:
           DOTNET_SYSTEM_GLOBALIZATION_INVARIANT: 1
